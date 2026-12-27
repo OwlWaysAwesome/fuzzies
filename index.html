@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuzzies | Your tiny internet sidekick</title>
+<meta name="description" content="Pet a Fuzzy, give it a look and take it home as an avatar, sticker or cutout. No account needed.">
+<meta name="theme-color" content="#e3dafe">
+<link rel="icon" href="media/mark.svg">
+<link rel="preload" href="media/fonts/dm.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link data-groom rel="preload" href="media/groom.webp" as="image">
+<link data-style-map rel="preload" as="image" href="media/shaggy.webp">
+<link data-style-map rel="preload" as="image" href="media/spiky.webp">
+<link rel="stylesheet" href="style.css">
+<script>
+document.documentElement.classList.add('js');
+(function(){var n=0,i=setInterval(function(){if(window.__alive)return clearInterval(i);if(document.hidden||++n<12)return;clearInterval(i);document.documentElement.classList.remove('live');document.documentElement.classList.add('bare')},250)})();
+</script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+  <symbol id="twinkle" viewBox="0 0 60 60"><path fill="currentColor" d="M29 4Q31 -4 33 5C35 21 39 26 56 28Q63 30 55 32C39 34 35 40 32 56Q30 64 28 55C25 39 21 35 5 32Q-5 30 5 28C22 25 26 21 29 4"/></symbol>
+</svg>
+<a class="skip" href="#maker">Skip to studio</a>
+<header class="top">
+  <a href="#playground" class="brand" aria-label="Fuzzies home"><img src="media/mark.svg" alt="" width="48" height="46">Fuzzies</a>
+  <div class="tools">
+    <button class="round sound" aria-label="Enable sound" title="Enable sound" aria-pressed="false" hidden>
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H6L12 4V20L6 15H3Z"/><path class="mute-mark" d="M16 10L21 15M21 10L16 15"/><path class="sound-mark" d="M16 8Q19 12 16 16M19 5Q25 12 19 19"/></svg></button>
+    <a class="button main-action" href="#maker">Make yours</a>
+  </div>
+</header>
+<canvas class="layer" id="sky" aria-hidden="true"></canvas>
+<canvas class="layer" id="field" aria-hidden="true"></canvas>
+<canvas class="layer" id="face" aria-hidden="true"></canvas>
+<main>
+  <section id="playground" class="beat" aria-label="Playground">
+    <div class="frame">
+      <h1><span class="sr-only">Fuzzies</span><img src="media/title.svg" alt="" width="1310" height="340"></h1>
+      <img class="fallback" src="media/fuzzy.webp" alt="Tangerine Fuzzy" width="720" height="720">
+      <div class="props" aria-hidden="true">
+        <div class="star"><img src="media/star.webp" alt=""><svg viewBox="0 0 80 61"><path d="M6 27Q17 26 32 33M24 6Q35 15 41 24M8 50Q16 45 28 44"/></svg></div>
+        <img class="heart" src="media/heart.webp" alt="">
+        <svg class="twinkle one"><use href="#twinkle"/></svg><svg class="twinkle two"><use href="#twinkle"/></svg><svg class="twinkle three"><use href="#twinkle"/></svg>
+      </div>
+      <button class="poke" aria-label="Poke me!" hidden>
+      <svg viewBox="0 0 180 118" fill="none" aria-hidden="true">
+        <g transform="translate(40 7) rotate(9 68 22)" stroke-width="4.5">
+          <path d="M4 32L10 3M6 8C24 -6 34 12 8 20M33 15C21 21 29 39 38 24C43 16 36 12 33 16M53 1L46 31M61 14L48 22L58 32M68 24C89 18 77 9 70 16C61 28 69 37 80 27M100 16L97 31Q112 3 108 31Q123 4 120 30M128 25C147 21 138 9 131 17C122 29 131 36 141 27" transform="scale(.89 1)"/>
+          <path d="M139 3L134 20M132 30l-.2.1"/>
+        </g>
+        <path class="near-arrow" d="M28 38C-10 31 -20 60 -3 57C13 54 -9 25 -42 1M-40 22L-44 0L-22 2" stroke-width="4"/>
+        <path class="far-arrow" d="M114 60C99 111 51 99 67 77C81 59 97 111 10 105M25 92L8 105L26 115" stroke-width="3.6"/>
+      </svg>
+    </button>
+      <p class="lead hero-lead">Your tiny internet sidekick. Pet, poke, or drag it around, then scroll to make one yours.</p>
+    </div>
+  </section>
+  <section id="feel" class="beat" aria-labelledby="feel-title">
+    <div class="frame">
+      <h2 id="feel-title"><span>Feel</span> <span>it.</span></h2>
+      <p class="lead feel-lead">Every strand parts under your cursor. Brush the fur slow to hear it purr.</p>
+    </div>
+  </section>
+  <section id="maker" class="beat" aria-labelledby="make-title">
+    <div class="frame">
+      <div class="studio">
+        <div class="studio-head">
+          <h2 id="make-title"><span>Shape</span> <span>it.</span></h2>
+          <p class="lead studio-lead">Mix coats, fluff, moods, and hats. Every tweak plays out live on your Fuzzy.</p>
+        </div>
+        <div class="controls" hidden>
+          <fieldset><legend>Fur color</legend><div class="coats" id="colors"></div></fieldset>
+          <fieldset><legend>Fluff</legend><div id="cuts"></div></fieldset>
+          <fieldset><legend>Mood</legend><div id="emotions"></div></fieldset>
+          <fieldset><legend>Accessory</legend><div id="extras"></div></fieldset>
+        </div>
+        <div class="fallback"><a href="media/fuzzy.png" download>Download the original</a></div>
+      </div>
+    </div>
+  </section>
+  <section id="crew" class="beat" aria-labelledby="crew-title">
+    <div class="frame">
+      <h2 id="crew-title"><span>Meet</span> <span>the</span> <span>crew.</span></h2>
+      <p class="lead crew-lead">Hover to say hi, or tap any Fuzzy to try their whole look on for size.</p>
+      <div id="flock" role="group" aria-label="Borrow a look"></div>
+      <div class="fallback pals"><a href="media/pip.webp" download><img src="media/pip.webp" loading="lazy" alt="Pip"></a><a href="media/sprig.webp" download><img src="media/sprig.webp" loading="lazy" alt="Sprig"></a><a href="media/disco.webp" download><img src="media/disco.webp" loading="lazy" alt="Disco"></a><a href="media/pebble.webp" download><img src="media/pebble.webp" loading="lazy" alt="Pebble"></a></div>
+    </div>
+  </section>
+  <section id="home" class="beat" aria-labelledby="take-title">
+    <div class="frame">
+      <h2 id="take-title"><span>Take</span> <span>me.</span></h2>
+      <p class="lead take-lead">Free, high-res, and no account needed. Save yours as a cutout, avatar, or sticker.</p>
+      <div class="ending">
+        <button class="button" id="save" hidden><svg class="i"><use href="#save-icon"/></svg>Download PNG</button>
+        <a class="fallback button" href="media/fuzzy.png" download>Download PNG</a>
+        <a class="back" href="#playground">Back to top ↑</a>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="index" hidden>
+  <button class="menu round" aria-label="About Fuzzies" aria-controls="jump" aria-expanded="false">
+    <span aria-hidden="true">?</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg>
+  </button>
+  <div id="jump" role="region" aria-label="About Fuzzies" tabindex="-1" hidden>
+    <div class="about">
+      <strong>About Fuzzies</strong>
+      <p>A playful interactive plushie you can pet, poke, customize, and download as a free PNG for your avatar or stickers. No account needed.</p>
+    </div>
+  </div>
+</div>
+<div id="scrim" hidden></div>
+<div id="status" class="sr-only" aria-live="polite" role="status"></div>
+<div class="toast" id="toast" hidden><span></span><button type="button">Undo</button></div>
+<dialog aria-labelledby="download-title" hidden>
+  <button aria-label="Close" class="round close"><svg class="i" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></svg></button>
+  <h2 id="download-title"><span>Take</span> <span>me.</span></h2>
+  <div id="preview"></div>
+  <div class="formats" role="group" aria-label="PNG style">
+    <button data-format="cutout">Cutout</button><button data-format="avatar">Avatar</button><button data-format="sticker">Sticker</button>
+  </div>
+  <div id="backgrounds" role="group" aria-label="Avatar background" hidden></div>
+  <button class="button" id="png"><svg class="i"><use href="#save-icon"/></svg>Download PNG</button>
+  <button id="share">Copy link</button>
+  <div role="status" id="notice"></div>
+  <input readonly aria-label="Link to your Fuzzy" hidden>
+</dialog>
+<script type="module" src="scenes.js"></script>
+</body></html>

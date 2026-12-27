@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Murmur: say it anywhere, find it once</title>
+<meta name="description" content="Murmur swallows the voice notes you leave all over the place, sorts them, and gives them back when you ask.">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');
+/* Safety net: if nothing is drawn after 3 visible seconds, fall back to the plain page. */
+(function(){var n=0,i=setInterval(function(){if(window.__alive)return clearInterval(i);if(document.hidden||++n<12)return;clearInterval(i);document.documentElement.classList.remove('live');document.documentElement.classList.add('bare')},250)})();</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top"><a class="brand" href="#main">Murmur</a><a href="#close">Get Murmur</a></header>
+<canvas id="field" class="layer" aria-hidden="true"></canvas>
+<canvas id="face" class="layer" aria-hidden="true"></canvas>
+<main id="main">
+  <section id="hero" class="beat">
+    <h1>Say it<br>anywhere.</h1>
+    <div class="foot"><p class="lead">Murmur swallows the voice notes you leave all over the place, and gives them back when you ask.</p><p class="hint">It’s peckish. Scroll.</p></div>
+  </section>
+  <section id="gather" class="beat"><div class="pin">
+    <h2 class="small">Things you said today</h2>
+    <ul class="said"><li>Buy lemons.</li><li>Ring Mum back.</li><li>Bins! Tuesday!</li><li>Boat idea.</li><li>Da da dum.</li></ul>
+  </div></section>
+  <section id="full" class="beat"><div class="pin"><h2>Got it</h2><p class="lead">Five mumbles went in. None got lost.</p></div></section>
+  <section id="sort" class="beat"><div class="pin">
+    <h2>Then it sorts<br>itself out.</h2>
+    <ol class="piles"><li><h3>Do</h3><p>Lemons. Bins. Mum, before she rings you.</p></li><li><h3>Keep</h3><p>The boat idea, and the tune that goes da da dum.</p></li><li><h3>Let go</h3><p>Whatever 2 a.m. was about. Gone by Friday.</p></li></ol>
+  </div></section>
+  <section id="ask" class="beat">
+    <h2>Now ask.</h2>
+    <div class="asks"><button type="button" data-say="Lemons.">What was I buying?</button><button type="button" data-say="Mum. Again.">Who do I owe a call?</button><button type="button" data-say="Da da dum.">How did it go?</button></div>
+    <p class="answer" role="status"></p>
+  </section>
+  <section id="quiet" class="beat"><div class="pin"><h2>What it eats<br>stays inside.</h2><p class="lead">Notes are kept on your phone and nowhere else. It sleeps on them.</p></div></section>
+  <section id="close" class="beat"><h2>Go on.<br>Mumble.</h2><div class="cta"><a class="button" href="#main">Get Murmur</a><p id="ouch" role="status">You can poke it. It keeps count.</p></div></section>
+</main>
+<script type="module" src="scenes.js"></script>
+</body></html>

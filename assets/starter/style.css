@@ -1,0 +1,37 @@
+:root{--bg:#25123a;--text:#ffe9dc;--soft:#d3b3c4;--line:#5a3a6b;--hot:#ff5a36;--ink:#25123a;--pad:clamp(20px,3.6vw,64px);--settle:cubic-bezier(.22,1,.36,1)}
+:root[data-theme=day],[data-theme=day]{--bg:#b9e4e2;--text:#25123a;--soft:#4b3a5c;--line:#86bfbd}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text);transition:background .5s,color .5s}
+body{margin:0;font:500 clamp(18px,1.35vw,23px)/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3,.said li,.answer{font-family:"Avenir Next","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.055em;line-height:.88;text-wrap:balance}
+h1{font-size:min(16.5vw,33vh)}h2{font-size:min(11vw,22vh)}h3{font-size:min(4.6vw,9vh)}.small{font:inherit;letter-spacing:0;color:var(--soft)}
+.lead{max-width:21em;color:var(--soft)}
+/* Order from the back: glow, page, canvases (5), then anything lifted in front of the actor (6) */
+.glow{position:fixed;left:0;top:0;width:480px;height:480px;z-index:-1;pointer-events:none;opacity:0;will-change:transform}
+#under{z-index:4!important}
+.layer{position:fixed;left:0;top:0;z-index:5;pointer-events:none}
+.grabbable{cursor:grab}.holding,.holding *{cursor:grabbing!important}
+.skip{position:fixed;left:12px;top:-80px;z-index:20;background:var(--text);color:var(--bg);padding:10px 16px}.skip:focus{top:12px}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.top{position:absolute;inset:0 0 auto;z-index:8;display:flex;justify-content:space-between;padding:20px var(--pad)}.top a{color:inherit;text-decoration:none;padding:8px 0}.brand{font-weight:800;letter-spacing:-.03em;font-size:1.25em}
+.beat{position:relative;min-height:100vh;min-height:100svh;padding:13vh var(--pad) 7vh}
+#hero{display:flex;flex-direction:column;justify-content:flex-end;gap:4vh}.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:2em}.hint{color:var(--soft);white-space:nowrap}
+.said{margin-top:4vh}.said li{font-size:min(9.4vw,14.2vh);line-height:1.02;width:max-content;transform-origin:50% 50%}.said li:nth-child(even){margin-left:auto}
+#full h2{font-size:min(25vw,56vh);letter-spacing:-.07em}#full .lead{margin-top:5vh}
+.piles{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw;margin-top:26vh}.piles li{border-top:3px solid var(--line);padding-top:2.4vh}.piles p{color:var(--soft);margin-top:.7em;max-width:16em}
+#ask{display:flex;flex-direction:column;justify-content:space-between;gap:4vh}.asks{display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative;z-index:6}
+button,.button{font:inherit;font-weight:700;color:var(--text);background:none;border:2px solid var(--line);border-radius:2em;padding:.62em 1.25em;cursor:pointer;text-decoration:none;display:inline-block;transition:background .2s,color .2s,border-color .2s}
+button:hover,button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.answer{font-size:min(13vw,26vh);min-height:1em;color:var(--hot)}.answer span{display:inline-block;animation:out .55s var(--settle)}@keyframes out{from{transform:translate(18vw,-22vh) scale(.12) rotate(9deg)}}
+#quiet,#quiet .lead{color:#fff1e4}#quiet .lead{margin-top:4vh}:root:not(.live) #quiet{background:#a92c17}
+#close{display:flex;flex-direction:column;justify-content:space-between;gap:10vh}#close h2{font-size:min(17vw,34vh)}.cta{display:flex;align-items:center;gap:1.6em;flex-wrap:wrap}.button{background:var(--text);color:var(--bg);border-color:var(--text);font-size:1.35em;padding:.8em 1.6em}
+/* Pinning belongs to the live version only. Without scripts, or with reduced motion, this is an ordinary page.
+   .beat pads the plain page and .pin pads the live one. Add padding to one of them for each version, never to both. */
+.live #gather{height:460vh}.live #full{height:180vh}.live #sort{height:360vh}.live #quiet{height:360vh}
+.live .beat:has(.pin){padding:0}.live .pin{position:sticky;top:0;height:100vh;padding:13vh var(--pad) 7vh;overflow:clip}
+.live #quiet .pin{z-index:6}.live .said li{will-change:transform}.live #full .pin{display:flex;flex-direction:column;justify-content:center}
+.still .beat>*{position:relative;z-index:1}.still canvas.pose{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none}.still .beat[data-theme]{background:var(--bg);color:var(--text)}.still .layer,.bare .layer,.still .glow,.bare .glow{display:none}
+@media(max-width: 860px) and (max-aspect-ratio: 1/1){h1{font-size:18.5vw}h2{font-size:14.5vw}h3{font-size:9vw}#hero{gap:3vh}#hero .foot{display:block}.hint{margin-top:1em}
+.said li{font-size:12.6vw;line-height:1.85}#full h2{font-size:33vw}.piles{grid-template-columns:1fr;gap:2.4vh;margin-top:25vh}.piles li{padding-top:1.4vh}.piles p{margin-top:.3em;max-width:80%}.answer{font-size:17vw}#close h2{font-size:21vw}#sort h2{font-size:12.5vw}.cta{gap:1em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

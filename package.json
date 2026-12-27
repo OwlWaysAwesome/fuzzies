@@ -1,0 +1,17 @@
+{
+  "name": "fuzzies",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/check.mjs . --serve",
+    "check": "node scripts/check.mjs .",
+    "test": "node scripts/usability.mjs && node scripts/play.mjs && node scripts/acceptance.mjs",
+    "presets": "node scripts/presets.mjs",
+    "build": "node scripts/standalone.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.4",
+    "playwright": "1.63.0",
+    "esbuild": "0.25.12"
+  }
+}

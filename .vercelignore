@@ -1,0 +1,13 @@
+node_modules
+.git
+dist
+design
+evals
+references
+scripts
+assets
+SKILL.md
+README.md
+package.json
+package-lock.json
+.DS_Store

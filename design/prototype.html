@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fuzzies • early interaction prototype</title>
+<style>
+body{margin:auto;font:18px system-ui;text-align:center;max-width:65rem;background:#fafafa;color:#222}
+section{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100svh;gap:1rem}h1{font-size:18vw;line-height:.7;margin:0}
+output{width:min(40vw,35vh);aspect-ratio:1;display:grid;place-items:center;border:2px solid;border-radius:50%;font-size:44px;background:var(--fur,#ddd)}
+button,a{padding:.8rem;border:2px solid black;color:inherit;background:white;font:inherit;display:inline-block;cursor:pointer}
+@media(min-width:760px){#make{flex-direction:row;gap:5rem}}
+</style>
+<section id="play"><h1>Fuzzies</h1><output>•ᴗ•</output><div><button data-fur="peachpuff">Orange</button> <button data-fur="pink">Pink</button> <button data-fur="skyblue">Blue</button></div><a href="#make">Make yours</a></section>
+<section id="make"><output>•ᴗ•</output><div><h2>Make a Fuzzy</h2><button data-face="•ᴗ•">Smile</button> <button data-face="•o•">Surprise</button><p><button onclick="document.querySelector('dialog').showModal()">Preview</button></p><a href="#play">Back to colors</a></div></section>
+<dialog><output>•ᴗ•</output><form method="dialog"><button>Keep editing</button></form></dialog>
+<script>
+document.addEventListener('click',e=>{
+const {fur,face}=e.target.dataset
+if(fur)document.body.style.setProperty('--fur',fur)
+if(face)document.querySelectorAll('output').forEach(o=>o.textContent=face)
+})
+</script></html>
