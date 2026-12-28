@@ -39,6 +39,19 @@ html {
     sans-serif;
   scroll-behavior: smooth;
 }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto !important;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: hidden;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
 body,
 h1,
 h2,
@@ -228,6 +241,9 @@ canvas {
 .ready #maker {
   height: 140svh;
 }
+.ready #crew {
+  height: 225svh;
+}
 .ready #home {
   height: 100dvh;
 }
@@ -281,7 +297,24 @@ h1 img {
   right: calc(50% + min(24vw, 36svh));
   top: 54%;
 }
-.star img {
+.props button {
+  transition: none;
+  border-radius: 50%;
+  line-height: 0;
+}
+.props button:disabled { cursor: default; }
+.live .props .star {
+  transition: opacity 180ms, scale 430ms cubic-bezier(.2, 1.7, .45, 1);
+}
+.live .props button.star.in-play {
+  opacity: .19;
+  scale: .72;
+  transition: opacity 135ms, scale 160ms;
+  pointer-events: none;
+}
+.props img {
+  pointer-events: none;
+  -webkit-user-drag: none;
   width: 100%;
 }
 .star svg {
@@ -367,7 +400,7 @@ h2 {
 }
 #feel h2 {
   font-size: min(23vw, 38svh);
-  top: 22%;
+  top: 19%;
   color: #fff9ec;
   text-shadow:
     0 0.035em #381548,
@@ -408,7 +441,7 @@ h2 {
   width: min(68ch, calc(100vw - 290px));
 }
 .feel-lead {
-  top: calc(22% + min(23vw, 38svh) * 1.07);
+  top: calc(19% + min(23vw, 38svh) * 1.07);
   width: min(36ch, calc(100vw - 120px));
   color: #fffaf1;
   font-weight: 700;

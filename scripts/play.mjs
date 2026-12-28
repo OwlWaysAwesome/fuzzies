@@ -22,7 +22,7 @@ try {
       return four.call(this, loc, x, y, r, c);
     };
     gl.uniform4fv = function (loc, v) {
-      if (v.length === 40)
+      if (v.length === 56)
         window.maxTrail = Math.max(
           window.maxTrail,
           v.filter((n, i) => i % 4 === 2 && Math.abs(n) > 0.03).length,
@@ -78,8 +78,18 @@ try {
     return whites;
   });
   assert.equal(exposed, 0);
-  await to('.next');
-  await key('Enter');
+  await key('PageDown');
+  await p.waitForTimeout(620);
+  for (let i = 0; i < 25; i++) {
+    if (
+      await p.evaluate(
+        () => document.body.dataset.act === 'crew' && !document.querySelector('#flock button').inert,
+      )
+    )
+      break;
+    await key('ArrowDown');
+    await p.waitForTimeout(165);
+  }
   await p.waitForFunction(
     () =>
       document.body.dataset.act === 'crew' &&
@@ -91,8 +101,7 @@ try {
   await p.waitForFunction(() => !document.getElementById('toast').hidden);
   await to('#toast button');
   await key('Enter');
-  await to('.next');
-  await key('Enter');
+  await key('End');
   await p.waitForFunction(
     () => document.body.dataset.act === 'home' && !document.querySelector('#home .frame').inert,
   );
@@ -115,7 +124,7 @@ try {
   await p.mouse.move(710, 575);
   await p.mouse.down();
   await p.mouse.move(936, 490, { steps: 10 });
-  assert(await p.locator('html.held').count());
+  assert(await p.locator('body.held').count());
   await p.mouse.up();
   await p.waitForTimeout(500);
   for (const phrase of ['High five', 'tickles', 'stars', 'ACHOO']) {

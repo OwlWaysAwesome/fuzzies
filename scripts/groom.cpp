@@ -7,8 +7,9 @@
 #include <cstdio>
 #include <webp/encode.h>
 using namespace std;
-const int N=1152, SS=3, W=N*SS;
-const float S=W/2.48f;
+const int SS=3;
+int N, W;
+float S;
 static mt19937 rng(1324);
 float rnd(){return rng()/4294967296.f;}
 float rr(){return 2*rnd()-1;}
@@ -22,7 +23,7 @@ struct V{
 };
 V random3(){return V{rr(),rr(),rr()};}
 struct Pixel{float z=-5, light=0;};
-vector<Pixel> depth(W*W);
+vector<Pixel> depth;
 void line(V a,V b,float radius,float l){
   V v=b-a;
   int n=1+int(max(abs(v.x),abs(v.y))*1.1f);
@@ -41,11 +42,53 @@ float flow(V a){
   return .5f*sinf(a.x*4+cosf(a.y*3+a.z))+.35f*sinf(a.y*6+a.z*2+cosf(a.x*5))+.15f*cosf(a.z*10+a.y*2-a.x*4);
 }
 V project(V p){return {W*.5f+S*p.x*(1+.075f*p.y),W*.5f+S*p.y*.96f,p.z*S};}
-// With argument 1 or 2 bake the longer combed tufts or pointed tufts.
+// Short velvet radiates around each cushion. The four ellipsoids share the
+// depth buffer so individual fibers interleave where the digits meet.
+void paw(V key){
+  for(int digit=-2;digit<=1;digit++){
+    bool toe=digit!=-2;
+    V center=toe?V{.539f*digit,digit?-.35f:-.553f,.188f}:V{0,.218f,0};
+    V radii=toe?V{.395f,.45f,.385f}:V{.916f,.724f,.631f};
+    float tilt=toe?.485f*digit:0,co=cosf(tilt),si=sinf(tilt);
+    auto rotate=[&](V p){return V{co*p.x-si*p.y,si*p.x+co*p.y,p.z};};
+    for(int j=0;j<(toe?1650:4800);j++){
+      float z=1-1.31f*rnd(),r=sqrtf(1-z*z),a=rnd()*6.283f;
+      V root{r*cosf(a),r*sinf(a),z};
+      float twist=flow(root*3.4f);
+      float tint=.048f*rr()+.026f*twist;
+      for(int i=0;i<27;i++){
+        V n=(root+random3()*.054f).norm();
+        V normal=rotate(V{n.x/radii.x,n.y/radii.y,n.z/radii.z}.norm());
+        V surface=center+rotate(V{n.x*radii.x,n.y*radii.y,n.z*radii.z});
+        V brush=rotate(V{n.x+.27f*twist,n.y+.23f,0})+random3()*.16f;
+        bool stray=rnd()<.025f;
+        float length=.067f+rr()*.017f+twist*.007f+(stray?.038f:0);
+        float shade=.436f+.336f*normal.dot(key)+.081f*powf(1-abs(normal.z),3)
+          +.065f*rr()+tint-.12f*max(0.f,-n.y)*(toe?0.f:1.f);
+        float radius=.86f+.23f*rr();
+        V curl=random3()*.006f;
+        V last=project(surface);
+        for(int t=1;t<=7;t++){
+          float u=t/7.f;
+          V hair=surface+normal*(length*u*.55f)+brush*(length*u*u*.92f)+curl*sinf(u*5);
+          V end=project(hair);
+          line(last,end,radius*(1-.71f*u*u*u),shade+.185f*(u-.62f));
+          last=end;
+        }
+      }
+    }
+  }
+}
+// Use 1 for long tufts, 2 for pointed tufts or 3 for the glass paw.
 int main(int argc,char **argv){
  int cut=argc>1?atoi(argv[1]):0;
+ N=cut==3?576:1152;
+ W=N*SS;
+ S=W/2.48f;
+ depth.resize(W*W);
  const V key=V{-.45f,-.72f,.58f}.norm();
- for(int j=0;j<10600;j++){
+ if(cut==3) paw(key);
+ else for(int j=0;j<10600;j++){
     float z=rnd()*1.55f-.55f,r=sqrt(1-z*z),a=rnd()*6.283f;
     bool tuft=cut && j>=3700;
     if(tuft){
@@ -111,13 +154,22 @@ int main(int argc,char **argv){
      light+=clamp(p.light-.021f*shadow+.055f,0.f,1.f);
      alpha++;
    }
-   if(hypot(x-N*.5f,y-N*.5f)<N*.355f){ light+=(SS*SS-alpha)*.26f;alpha=SS*SS;} if(!alpha)continue;
+   if(cut==3 && alpha<SS*SS){
+     // The short pile exposes the soft undercoat between individual strands.
+     float v=(y-N*.5f)*2.48f/(N*.96f),u=(x-N*.5f)*2.48f/(N*(1+.075f*v));
+     if(hypotf(u/.91f,(v-.218f)/.72f)<1 || hypotf(u/.39f,(v+.553f)/.44f)<1 ||
+         hypotf((abs(u)-.539f)/.387f,(v+.35f)/.413f)<1){
+       light+=(SS*SS-alpha)*(.365f-.095f*u-.154f*v);
+       alpha=SS*SS;
+     }
+   }else if(cut!=3 && hypot(x-N*.5f,y-N*.5f)<N*.355f){ light+=(SS*SS-alpha)*.26f;alpha=SS*SS;}
+   if(!alpha)continue;
    int idx=(y*N+x)*4;
    rgba[idx]=rgba[idx+1]=rgba[idx+2]=round(255*light/alpha);
    rgba[idx+3]=round(255*alpha/(SS*SS));
  }
  uint8_t* image=nullptr;
  size_t size=WebPEncodeRGBA(rgba.data(),N,N,N*4,92,&image);
- FILE* file=fopen(cut==1?"media/shaggy.webp":cut==2?"media/spiky.webp":"media/groom.webp","wb");
+ FILE* file=fopen(cut==1?"media/shaggy.webp":cut==2?"media/spiky.webp":cut==3?"media/paw.webp":"media/groom.webp","wb");
  fwrite(image,1,size,file);fclose(file);WebPFree(image);
 }
