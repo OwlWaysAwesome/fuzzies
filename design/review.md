@@ -1,5 +1,7 @@
 # Fuzzies release review
 
+See the [current character, cursor and sound checks](contact.md) for this interaction pass. The five-act release review and earlier film below document the preceding layout.
+
 [Film preview](Fuzzies.mp4) · [Opening](desktop.jpg) · [Phone](phone.png) · [Dive](dive.jpg) · [Studio](maker.jpg) · [Crew](crew.jpg) · [Finale](glass.jpg) · [Export](example-sticker.png) · [Design plan](discovery.md)
 
 ## Brand and business fit

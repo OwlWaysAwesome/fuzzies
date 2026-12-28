@@ -2,7 +2,11 @@
 
 A five-act mascot maker. Brush the coat, pull and release, or try four pokes. Scroll into the fur, shape your Fuzzy, borrow a friend's look and save a PNG. Sound starts muted. The site follows the operating system's reduced motion setting.
 
-[14-second preview](design/Fuzzies.mp4) · [Desktop](design/desktop.jpg) · [Phone](design/phone.png) · [Studio](design/maker.jpg) · [Crew](design/crew.jpg) · [Example sticker](design/example-sticker.png)
+![A Fuzzy batting a star, peeking out, hopping and pressing a paw to the glass](design/playing-back.jpg)
+
+[Try the five ways Fuzzies plays back](design/personality.md#playing-back). Tap the star and move your pointer into its return path, or tap the moving star on a phone.
+
+[Character gestures and QA](design/personality.md) · [Earlier sound preview](dist/Fuzzies-play.mp4) · [Interaction checks](design/contact.md) · [Earlier scroll study](design/Fuzzies.mp4) · [Desktop](design/desktop.jpg) · [Phone](design/phone.png) · [Studio](design/maker.jpg) · [Crew](design/crew.jpg) · [Example sticker](design/example-sticker.png)
 
 ## Open or host
 
@@ -19,9 +23,11 @@ For public sharing, unpack [the website ZIP](dist/Fuzzies-site.zip) on an HTTPS 
 ## Design and implementation
 
 - [Motion plan and wireframes](design/discovery.md), [early two-step prototype](design/prototype.html) and [release review](design/review.md).
-- [Scenes](scenes.js) connect native scroll, controls, pointer input, sound, links, undo and export. [Stage](engine/stage.js) measures the page and maps scroll progress to camera poses, light and type.
+- [Scenes](scenes.js) connect controls, pointer input, sound, links, undo and export. [Scroll](engine/scroll.js) coordinates Lenis and native input across the five stops. [Stage](engine/stage.js) measures the page and maps scroll progress to camera poses, light and type.
+- [Gesture recognition and poses](engine/play.js) distinguish a hold, drag, nibble, eye swipe, tickle and double tap. [Contact drawing](engine/contact.js) adds only to the existing face canvas.
+- [Temperament](engine/temper.js) tunes the five moods and tracks touch, affection and curiosity during a visit. A welcome hop uses a single local timestamp (`fuzzies:lastVisit`). The rest of the character's memory resets on reload.
 - [Life](life.js) and the [actor](engine/actor.js) handle gaze, grip, balance and reactions. [Foley](foley.js) uses Web Audio when sound is enabled. [World](world.js) handles the four companions and their high-fives.
-- [Fur](engine/fur.js) renders brush trails, dye and coat texture with a Canvas fallback. [Groom source](scripts/groom.cpp) bakes lighting maps offline. The three maps are included.
+- [Fur](engine/fur.js) renders brush trails, dye and coat texture with a Canvas fallback. [Groom source](scripts/groom.cpp) bakes three coat maps and the short pile on the [glass paws](design/glass.jpg). Run the compiled baker with argument `3` to rebuild just the paw.
 - [Character](character.js) draws the faces, props and 1024 × 1024 PNGs. The exporter has three choices. Avatar adds six backdrop colors.
 
 ## Rebuild and verify
@@ -35,7 +41,7 @@ node scripts/check.mjs . --size 844x390
 node scripts/performance.mjs
 ```
 
-The interaction, scroll, performance and preview scripts accept an optional site URL as the first argument. To update the script-free crew images, standalone file and static ZIP, run the following commands. Keep the server running for the first step.
+To save a frame for each gesture, run `node scripts/contact.mjs http://127.0.0.1:8000/ dist/frames`. The interaction, scroll, performance and preview scripts accept an optional site URL as the first argument. To update the script-free crew images, standalone file and static ZIP, run the following commands. Keep the server running for the first step.
 
 ```sh
 npm run presets

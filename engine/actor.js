@@ -56,7 +56,7 @@ export function createActor({ size = 90, moods = {}, face = true, ink = '#f4f1ea
       a.vp += (-260 * a.press - 9 * a.vp) * dt; a.press = clamp(a.press + a.vp * dt, -.5, .5);
       let gx = 0, gy = 0; if (a.held) { const dx = a.held[0] - a.x, dy = a.held[1] - a.y, d = Math.hypot(dx, dy) || 1, m = a.size * 2.6 * (1 - Math.exp(-d / (a.size * 2.6))); gx = dx / d * m; gy = dy / d * m; }
       pull(a, 'pullx', gx, a.held ? 420 : 260, a.held ? 34 : 11, dt); pull(a, 'pully', gy, a.held ? 420 : 260, a.held ? 34 : 11, dt);
-      const k = 1 - Math.exp(-8.5 * dt); a.lx += (a.look[0] - a.lx) * k; a.ly += (a.look[1] - a.ly) * k; a.heat += (a.wantHeat - a.heat) * (1 - Math.exp(-4 * dt));
+      const k = 1 - Math.exp(-(a.gazeRate || 8.5) * dt); a.lx += (a.look[0] - a.lx) * k; a.ly += (a.look[1] - a.ly) * k; a.heat += (a.wantHeat - a.heat) * (1 - Math.exp(-4 * dt));
       for (const d of a.drops) { d.vy += 1700 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } if (a.drops.length) a.drops = a.drops.filter((d) => d.y < a.y + 1400);
     },
     /* no motion left: the loop may stop */

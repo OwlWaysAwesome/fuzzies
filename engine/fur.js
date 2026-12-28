@@ -10,6 +10,8 @@ export const coats = [
 ];
 export const canvas = (w, h = w) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 export const cuts = ['Cloud', 'Shaggy', 'Spiky'];
+// The last fiber map is reserved for palms and never becomes a studio cut.
+const pawMap = cuts.length;
 const cache = new Map();
 const grooms = [];
 const ramp = canvas(256, coats.length),
@@ -77,48 +79,27 @@ export function tinted(color, small = false, cut = 0) {
 }
 
 // Coordinates relative to body radius. The feet and paws lag behind a pull.
+const flatBoxes = new Float32Array(20),
+  flatTurns = new Float32Array(10);
 export function parts(p) {
-  const { x, y, rx, ry, angle, dx, dy, wave, hop } = p;
-  const cos = Math.cos(angle),
-    sin = Math.sin(angle);
-  const a = [];
-  function patch(u, v, w, h, r, tone, drag = 0) {
-    const X = u * rx,
-      Y = v * ry;
-    a.push([
-      x + X * cos - Y * sin + dx * drag,
-      y + Y * cos + X * sin + dy * drag,
-      w * rx,
-      h * ry,
-      r + angle,
-      tone,
+  writeParts(p, flatBoxes, flatTurns);
+  const patches = [];
+  for (let i = 0; i < 5; i++) {
+    const b = i * 4,
+      a = i * 2;
+    patches.push([
+      flatBoxes[b],
+      flatBoxes[b + 1],
+      flatBoxes[b + 2],
+      flatBoxes[b + 3],
+      flatTurns[a],
+      flatTurns[a + 1],
     ]);
   }
-  patch(-0.41, 0.856 - 0.29 * (p.glass || 0) - hop * 0.13, 0.32, 0.21, -0.23 - hop * 0.51, -0.095, -0.32);
-  patch(0.41, 0.856 - 0.29 * (p.glass || 0) + hop * 0.1, 0.32, 0.21, 0.23 - hop * 0.49, -0.095, -0.32);
-  const press = p.glass || 0;
-  const pawsFront = press > 0.48;
-  if (pawsFront) patch(0, 0, 1, 0.966, 0, 0);
-  patch(
-    -0.915 + 0.075 * press - 0.12 * (p.otherWave || 0),
-    0.246 + 0.134 * press - 0.48 * (p.otherWave || 0),
-    0.205 + 0.052 * press,
-    0.348 - 0.08 * press,
-    0.67 * (1 - press) - 0.24 * press + 1.2 * (p.otherWave || 0),
-    -0.058 + 0.03 * press,
-    -0.24,
-  );
-  patch(
-    0.925 - 0.085 * press + 0.12 * wave,
-    0.167 + 0.213 * press - 0.44 * wave,
-    0.205 + 0.052 * press,
-    0.35 - 0.082 * press,
-    -0.82 * (1 - press) + 0.24 * press - 0.99 * wave,
-    -0.038 + 0.016 * press,
-    -0.24,
-  );
-  if (!pawsFront) patch(0, 0, 1, 0.966, 0, 0);
-  return a;
+  return patches;
+}
+function bodyIndex(p) {
+  return p.hiding || p.paws || p.bat > 0.05 || p.tuck > 0.31 ? 2 : 4;
 }
 function writeParts(p, boxes, angles) {
   const { x, y, rx, ry, angle, dx, dy, wave, hop } = p;
@@ -139,55 +120,111 @@ function writeParts(p, boxes, angles) {
     i++;
   }
   const press = p.glass || 0;
-  const other = p.otherWave || 0;
-  put(-0.41, 0.856 - 0.29 * press - hop * 0.13, 0.32, 0.21, -0.23 - hop * 0.51, -0.095, -0.32);
-  put(0.41, 0.856 - 0.29 * press + hop * 0.1, 0.32, 0.21, 0.23 - hop * 0.49, -0.095, -0.32);
-  const pawsFront = press > 0.48;
-  if (pawsFront) put(0, 0, 1, 0.966, 0, 0);
-  put(
-    -0.915 + 0.075 * press - 0.12 * other,
-    0.246 + 0.134 * press - 0.48 * other,
-    0.205 + 0.052 * press,
-    0.348 - 0.08 * press,
-    0.67 * (1 - press) - 0.24 * press + 1.2 * other,
-    -0.058 + 0.03 * press,
-    -0.24,
-  );
-  put(
-    0.925 - 0.085 * press + 0.12 * wave,
-    0.167 + 0.213 * press - 0.44 * wave,
-    0.205 + 0.052 * press,
-    0.35 - 0.082 * press,
-    -0.82 * (1 - press) + 0.24 * press - 0.99 * wave,
-    -0.038 + 0.016 * press,
-    -0.24,
-  );
-  if (!pawsFront) put(0, 0, 1, 0.966, 0, 0);
+  const kick = p.kick || 0;
+  const front = bodyIndex(p) === 2;
+  const spread = 0.41 + 0.13 * kick;
+  const step = 0.856 - 0.29 * press - 0.045 * kick;
+  put(-spread, step - Math.max(-0.12, hop) * 0.13, 0.32, 0.21, -0.23 - hop * 0.51 - kick, -0.095, -0.32);
+  put(spread, step + Math.min(0.15, hop) * 0.1, 0.32, 0.21, 0.23 - hop * 0.49 + kick, -0.095, -0.32);
+  if (front) put(0, 0, 1, 0.966, 0, 0);
+  for (let side = -1; side <= 1; side += 2) {
+    const left = side === -1;
+    if (p.paws || p.hiding) {
+      const paw = (p.paws || p.hiding)[left ? 0 : 1],
+        b = i * 4;
+      boxes[b] = paw.x;
+      boxes[b + 1] = paw.y;
+      boxes[b + 2] = paw.w;
+      boxes[b + 3] = paw.h;
+      angles[i * 2] = paw.angle;
+      angles[i * 2 + 1] = p.hiding ? 0.026 : -0.046 + 0.081 * paw.front;
+      i++;
+      continue;
+    }
+    const lift = left ? p.otherWave || 0 : wave;
+    const tuck = p.tuck || 0;
+    let u = side * ((left ? 0.915 - 0.075 * press : 0.925 - 0.085 * press) + 0.12 * lift - 0.29 * tuck);
+    let v = (left ? 0.246 + 0.134 * press - 0.48 * lift : 0.167 + 0.213 * press - 0.44 * lift) + 0.16 * tuck;
+    let turn =
+      (left
+        ? 0.67 * (1 - press) - 0.24 * press + 1.2 * lift
+        : -0.82 * (1 - press) + 0.24 * press - 0.99 * lift) +
+      side * tuck * 1.67;
+    let h = left ? 0.348 - 0.08 * press : 0.35 - 0.082 * press;
+    let w = 0.205 + 0.052 * press;
+    if (p.batSide === side && p.bat > 0) {
+      // Solve the arm in body space from a buried shoulder to the point of contact.
+      const tx = ((p.targetX - x) * cos + (p.targetY - y) * sin) / rx;
+      const ty = ((p.targetY - y) * cos - (p.targetX - x) * sin) / ry;
+      const shoulder = side * 0.73;
+      const distance = Math.max(0.01, Math.hypot(tx - shoulder, ty - 0.22));
+      const ratio = Math.min(1, 1.15 / distance);
+      const reach = p.bat;
+      u += (shoulder + (tx - shoulder) * ratio * 0.53 - u) * reach;
+      v += (0.22 + (ty - 0.22) * ratio * 0.53 - v) * reach;
+      turn += (Math.atan2(-(tx - shoulder) * rx, (ty - 0.22) * ry) - turn) * reach;
+      h += (Math.min(0.725, distance * 0.47 + 0.125) - h) * reach;
+      w += 0.026 * reach;
+    }
+    put(u, v, w, h, turn, left ? -0.058 + 0.03 * press : -0.038 + 0.016 * press, -0.24);
+    if (p.clearance > 0) {
+      // Tuck only the paw that would clip a prop as the body turns.
+      const b = (i - 1) * 4;
+      const axis = turn + angle;
+      const co = Math.cos(axis),
+        si = Math.sin(axis);
+      for (let j = 0; j < p.obstacles.length; j++) {
+        const shape = p.obstacles[j];
+        const px = boxes[b] - shape.x,
+          py = boxes[b + 1] - shape.y;
+        const limit = shape.r + Math.max(w * rx, h * ry) * 1.08 + 4;
+        if (px * px + py * py >= limit * limit) continue;
+        const d = Math.max(0.01, Math.hypot(px, py));
+        const normal = Math.hypot((co * px + si * py) * w * rx, (co * py - si * px) * h * ry) / d;
+        const inset = (Math.max(0, shape.r + normal * 1.08 + 4 - d) * p.clearance) / d;
+        boxes[b] += px * inset;
+        boxes[b + 1] += py * inset;
+      }
+    }
+  }
+  if (!front) put(0, 0, 1, 0.966, 0, 0);
 }
 export function flatBody(c, p, small = false) {
   const pic = tinted(p.color, small, p.cut);
+  let index = 0;
   for (const [x, y, w, h, r, tone] of parts(p)) {
+    const paw = p.paws && index >= 3 && p.paws[index - 3];
+    index++;
     c.save();
     c.translate(x, y);
     c.rotate(r);
     if (tone) c.globalAlpha = 0.99;
-    c.drawImage(pic, -w * 1.24, -h * 1.24, 2.48 * w, 2.48 * h);
+    if (!paw || paw.front < 1) {
+      if (paw) c.globalAlpha = 1 - paw.front;
+      c.drawImage(pic, -w * 1.24, -h * 1.24, 2.48 * w, 2.48 * h);
+    }
+    if (paw && paw.front > 0) {
+      c.globalAlpha = paw.front;
+      c.drawImage(tinted(p.color, small, pawMap), -w * 1.24, -h * 1.24, 2.48 * w, 2.48 * h);
+    }
     c.restore();
   }
 }
 
 const vertex = /* glsl */ `#version 300 es
-uniform vec2 resolution, pull, gaze;
-uniform vec4 trail[14], response;
+uniform vec2 resolution, pull, gaze, palms;
+uniform vec4 trail[14], response, pressSpot;
 uniform int bodyIndex, trailCount;
 uniform vec4 patchBox[5];
 uniform vec2 turn[5];
 uniform float time;
 out vec2 uv;
 out float value;
+flat out float mitten;
 out vec2 screen;
 void main(){
   int id=gl_InstanceID;
+  mitten=max(0.,id==3?palms.x:id==4?palms.y:0.);
   // Grid ribbons share degenerate end vertices, no buffer upload per frame.
   int cell=gl_VertexID%68;
   int row=gl_VertexID/68;
@@ -225,26 +262,43 @@ void main(){
       pos+=motion*box.zw*(.049+.011*sin(32.*p.x+17.*p.y));
       value+=parted*.042;
     }
+    if(pressSpot.z>.001){
+      vec2 delta=p-pressSpot.xy;
+      float u=dot(delta,delta)/max(.001,pressSpot.w*pressSpot.w);
+      float sink=exp(-u)*pressSpot.z;
+      pos-=box.zw*delta*sink*.275;
+      value+=sink*(.087*u-.148+.16*delta.y);
+    }
     float tip=smoothstep(.61,1.04,d);
     float wave=sin(16.*d-9.*response.z)*response.y;
-    pos+=box.zw*(p*wave*.017+vec2(-p.y,p.x)*tip*response.w);
+    pos+=box.zw*(p*wave*(.017+.009*tip)+vec2(-p.y,p.x)*tip*response.w*1.12);
     value+=wave*.045;
+    // Cast each paw's short, soft shadow onto the coat, never onto the page.
+    if(palms.x+palms.y!=0.){
+      for(int j=0;j<2;j++){
+        vec4 hand=patchBox[j+3];
+        vec2 offset=(pos-hand.xy)/hand.zw-vec2(.046,.16);
+        value-=.285*abs(palms[j])*(1.-smoothstep(.49,2.16,dot(offset,offset)));
+      }
+    }
   }
   screen=pos;
   gl_Position=vec4((pos/resolution*2.-1.)*vec2(1.,-1.),0.,1.);
 }`;
 const fragment = /* glsl */ `#version 300 es
 precision highp float;
-uniform sampler2D fibers, palette;
+uniform sampler2D fibers, palette, velvet;
 uniform vec2 gaze;
 uniform float coat;
 uniform vec4 dye;
 in vec2 screen;
 in vec2 uv;
 in float value;
+flat in float mitten;
 out vec4 pixel;
 void main(){
   vec4 hair=texture(fibers,uv);
+  if(mitten>0.)hair=mix(hair,texture(velvet,uv),mitten);
   vec2 n=uv*2.-1.;
   float light=hair.r+value+dot(n,gaze)*.055;
   vec3 albedo=texture(palette,vec2(clamp(light,0.,1.),coat)).rgb;
@@ -254,6 +308,12 @@ void main(){
     vec3 before=texture(palette,vec2(clamp(light,0.,1.),dye.w)).rgb;
     albedo=mix(albedo,before,dyeMix)+vec3(.14,.092,.068)*(1.-smoothstep(0.,30.,abs(ring)));
   }
+  // Transmitted light warms the grazing fibers, strongest on the up-light side.
+  float edge=smoothstep(.395,.724,dot(n,n));
+  float key=clamp(.57+dot(n,vec2(-.32,-.48)+gaze*.17),.14,1.);
+  float brightness=dot(albedo,vec3(.26,.61,.13));
+  vec3 warmth=mix(vec3(1.,.54,.31),vec3(1.,.84,.59),brightness);
+  albedo+=(1.-albedo)*warmth*key*edge*(.29+.095*(1.-hair.a));
   pixel=vec4(albedo*hair.a,hair.a);
 }`;
 function pipeline(gl) {
@@ -275,7 +335,7 @@ function pipeline(gl) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const u = Object.fromEntries(
-    'resolution pull gaze trail trailCount response bodyIndex dye patchBox turn time fibers palette coat'
+    'resolution pull gaze trail trailCount response pressSpot bodyIndex dye patchBox turn time fibers palette coat velvet palms'
       .split(' ')
       .map((key) => [key, gl.getUniformLocation(program, key)]),
   );
@@ -291,8 +351,8 @@ function pipeline(gl) {
     if (!i) gl.uniform1i(u.palette, 0);
     return texture;
   });
-  const empty = new Float32Array(40),
-    boxes = new Float32Array(20),
+  gl.uniform1i(u.velvet, 1 + pawMap);
+  const boxes = new Float32Array(20),
     angles = new Float32Array(10);
   return {
     clear() {
@@ -301,11 +361,16 @@ function pipeline(gl) {
     draw(w, h, t, p) {
       if (!p) return;
       writeParts(p, boxes, angles);
+      // Negative coverage casts a shadow while keeping the backs of the paws visible.
+      if (p.hiding) gl.uniform2f(u.palms, -p.cover, -p.cover);
+      else gl.uniform2f(u.palms, p.paws?.[0].front || 0, p.paws?.[1].front || 0);
       gl.uniform1i(u.fibers, 1 + (p.cut || 0));
       const count = p.trail && p.trailCount ? p.trailCount : 0;
       gl.uniform1i(u.trailCount, count);
       if (count) gl.uniform4fv(u.trail, p.trail);
-      gl.uniform1i(u.bodyIndex, (p.glass || 0) > 0.48 ? 2 : 4);
+      if (p.pressSpot?.[2]) gl.uniform4fv(u.pressSpot, p.pressSpot);
+      else gl.uniform4f(u.pressSpot, 0, 0, 0, 0);
+      gl.uniform1i(u.bodyIndex, bodyIndex(p));
       gl.uniform4f(u.response, p.macro || 0, p.ripple || 0, p.wake || 0, p.lag || 0);
       if (p.dye) gl.uniform4f(u.dye, p.dye.x, p.dye.y, p.dye.r, (p.dye.color + 0.5) / coats.length);
       else gl.uniform4f(u.dye, 0, 0, 0, 0);

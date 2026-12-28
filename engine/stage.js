@@ -60,6 +60,7 @@ export function measure() {
           [0.896, 0.548],
         ]
   ).map(([x, y]) => [x * w, y * h, phone ? Math.min(w * 0.122, h * 0.073) : Math.min(w * 0.065, h * 0.117)]);
+  const feelBottom = box('.feel-lead').bottom;
   const lastTop = box('.take-lead').bottom;
   const lastBottom = box('.ending').top;
   const end = [
@@ -83,6 +84,21 @@ export function measure() {
     bottom,
     lastTop,
     lastBottom,
+    feelBottom,
+    heroBottom: box('.hero-lead').top,
+    obstacles: [star, heart, $('.poke')].map((el, i) => {
+      const b = el.getBoundingClientRect();
+      // The thick ink and prop silhouettes live inside their transparent hit areas.
+      const y = i === 2 ? b.top + b.height * 0.5 : el.offsetTop + el.offsetHeight * 0.5;
+      const r = i === 2 ? b.height * 0.51 : el.offsetWidth * (phone ? 0.49 : 0.45);
+      return {
+        x: b.left + b.width * 0.5,
+        y,
+        r,
+        baseY: y,
+        baseR: r,
+      };
+    }),
   };
 }
 export function progress(y, { marks }) {
@@ -107,22 +123,22 @@ export function shot(s, q, outfit, quiet = false) {
   }
   const a = fit(A),
     b = fit(B);
-  const load = pulse(u, 0.12, 0.31),
-    spring = pulse(u, 0.252, 0.5);
-  const land = pulse(u, 0.68, 0.805),
-    rebound = pulse(u, 0.79, 0.915);
-  const trip = span(u, 0.26, 0.72);
+  const load = i === 3 ? pulse(u, 0.14, 0.26) : pulse(u, 0.12, 0.31),
+    spring = i === 3 ? pulse(u, 0.22, 0.38) : pulse(u, 0.252, 0.5);
+  const land = i === 3 ? pulse(u, 0.81, 0.91) : pulse(u, 0.68, 0.805),
+    rebound = i === 3 ? pulse(u, 0.89, 0.96) : pulse(u, 0.79, 0.915);
+  const trip = i === 3 ? span(u, 0.2, 0.84) : span(u, 0.26, 0.72);
   const arc = 4 * trip * (1 - trip);
-  const move = ease(trip);
+  const move = i === 3 ? lerp(trip, ease(trip), 0.45) : ease(trip);
   const k = i === 0 ? move * move : i === 1 ? 1 - (1 - move) ** 2 : move;
   let x = lerp(a[0], b[0], k),
     y = lerp(a[1], b[1], k),
     size = lerp(a[2], b[2], k);
   const macro = i === 0 ? k : i === 1 ? 1 - k : 0;
   const crew = windowed(q, 2.73, 2.94, 3.075, 3.285);
-  const glass = ramp(q, 3.57, 3.9);
-  const approach = pulse(q, 3.225, 3.79);
-  const bound = Math.sin(6 * Math.PI * span(q, 3.225, 3.79));
+  const glass = ramp(q, 3.72, 3.88);
+  const approach = pulse(q, 3.18, 3.8);
+  const bound = Math.sin(8 * Math.PI * span(q, 3.18, 3.8));
   const shake = pulse(q, 1.065, 1.43) * Math.sin((q - 1) * 88);
   let squash = 0.22 * load - 0.127 * spring + 0.184 * land - 0.056 * rebound;
   let angle = -0.052 + 0.12 * windowed(q, 1.36, 1.92, 2.2, 2.79) + 0.106 * shake;
@@ -139,11 +155,11 @@ export function shot(s, q, outfit, quiet = false) {
     angle += 0.38 * arc;
     x += size * 0.083 * (land - rebound);
   } else {
-    y -= h * 0.049 * approach * Math.abs(bound);
-    angle += 0.115 * approach * bound;
-    x += size * 0.11 * approach * bound;
-    size *= 1 + 0.09 * land;
-    squash += 0.062 * approach * Math.cos(12 * Math.PI * trip);
+    y -= h * 0.038 * approach * Math.abs(bound);
+    angle += 0.095 * approach * bound;
+    x += size * 0.085 * approach * bound;
+    size *= 1 + 0.065 * land;
+    squash += 0.048 * approach * Math.cos(16 * Math.PI * trip);
   }
   const look = windowed(u, 0.04, 0.115, 0.365, 0.65);
   const lx = [0, phone ? 0 : -1, phone ? 0 : 1, 0][i] * look;
@@ -183,14 +199,14 @@ let former = -1,
   lastTitleTransform = '',
   lastStarTransform = '',
   lastHeartTransform = '';
-export function compose(p, t, quiet) {
+export function compose(p, t, quiet, props, obstacles) {
   const { q } = p;
   const alpha = [
     1 - ramp(q, 0.15, 0.295),
     windowed(q, 0.674, 0.844, 1.07, 1.214),
     windowed(q, p.phone ? 1.735 : 1.61, p.phone ? 1.896 : 1.84, 2.1, 2.285),
     windowed(q, 2.685, 2.86, 3.09, 3.24),
-    ramp(q, 3.69, 3.917),
+    ramp(q, 3.9, 3.995),
   ];
   const act = Math.round(q);
   frames.forEach((f, i) => {
@@ -214,22 +230,45 @@ export function compose(p, t, quiet) {
       lastTitleTransform = titleT;
     }
     const swing = quiet ? 0 : Math.sin(t * 1.6) * 0.04;
+    const spin = quiet ? 1 : span(t - props.star, 0, 0.87);
+    const squeeze = quiet ? 1 : span(t - props.heart, 0, 0.74);
+    const pop = pulse(spin, 0.081, 0.67);
+    const wind = pulse(spin, 0, 0.16);
+    const squash =
+      0.35 * pulse(squeeze, 0, 0.3) -
+      0.2 * pulse(squeeze, 0.29, 0.58) +
+      0.09 * pulse(squeeze, 0.58, 0.81) -
+      0.03 * pulse(squeeze, 0.81, 1);
+    const turn = 6.283185 * ramp(spin, 0.085, 0.83) - 0.35 * wind + 0.2 * pulse(spin, 0.69, 1);
+    // Apply the same translation to hit clearance and paint without remeasuring the DOM.
+    const starY = -p.load * 36 + swing * 110 - pop * (p.phone ? 22 : 46) + wind * 9;
+    const heartY = -p.load * 53 - swing * 126;
+    obstacles[0].y = obstacles[0].baseY + starY;
+    obstacles[0].r = obstacles[0].baseR * (1 + pop * 0.2 - wind * 0.16);
+    obstacles[1].y = obstacles[1].baseY + heartY;
+    obstacles[1].r = obstacles[1].baseR * (1 + Math.max(squash * 0.67, -squash));
     const starT =
       'translate3d(0,' +
-      (-p.load * 36 + swing * 110).toFixed(2) +
+      starY.toFixed(2) +
       'px,0) rotate(' +
-      (-0.3 + swing - 0.36 * p.load).toFixed(4) +
-      'rad)';
+      (-0.3 + swing - 0.36 * p.load + turn).toFixed(4) +
+      'rad) scale(' +
+      (1 + pop * 0.2 - wind * 0.16).toFixed(3) +
+      ')';
     if (starT !== lastStarTransform) {
       star.style.transform = starT;
       lastStarTransform = starT;
     }
     const heartT =
       'translate3d(0,' +
-      (-p.load * 53 - swing * 126).toFixed(2) +
+      heartY.toFixed(2) +
       'px,0) rotate(' +
-      (0.31 - swing + 0.42 * p.load).toFixed(4) +
-      'rad)';
+      (0.31 - swing + 0.42 * p.load + squash * 0.6).toFixed(4) +
+      'rad) scale(' +
+      (1 + squash * 0.67).toFixed(3) +
+      ',' +
+      (1 - squash).toFixed(3) +
+      ')';
     if (heartT !== lastHeartTransform) {
       heart.style.transform = heartT;
       lastHeartTransform = heartT;
@@ -318,7 +357,7 @@ const words = frames.map((f) => [...f.querySelectorAll('h2 span')]);
 const wordTransforms = words.map((list) => list.map(() => ''));
 export function typeMotion(p) {
   const { q, quiet } = p;
-  const press = quiet ? 0 : pulse(q, 3.76, 3.995);
+  const press = quiet ? 0 : pulse(q, 3.84, 3.995);
   const impulses = [
     0,
     p.shake * 0.55 + (p.sweep || 0) * 0.65,

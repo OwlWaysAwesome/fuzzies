@@ -1,5 +1,10 @@
-import { clamp, lerp, bump, hash, span } from './engine/stage.js';
-import { play } from './foley.js';
+import { personalities } from './engine/temper.js';
+import { clamp, lerp, bump, hash, span, ramp } from './engine/stage.js';
+import { play, rub, stopRub } from './foley.js';
+import { createPlay } from './engine/play.js';
+const note = new Path2D(
+  'M-.14 -.72L.74 -1V.37C.74 1.05 -.24 1.08 -.18 .54Q-.14 .18 .53 .14V-.49L.06 -.35V.61C.06 1.2 -.99 1.22 -.91 .68Q-.85 .32 -.14 .36Z',
+);
 
 const tau = 2 * Math.PI;
 const star = new Path2D(
@@ -11,11 +16,21 @@ const colors = ['#ff5881', '#6431db', '#ffa60a', '#ffc809', '#199ad9', '#ea4689'
 const resting = () => document.documentElement.classList.contains('still');
 const between = (v, a, b) => v >= a && v < b;
 const messages = ['High five!', 'That tickles!', 'Seeing stars!', 'Ah… ah… ACHOO!'];
-export function createLife(actor, clock, announce) {
+export function createLife(actor, clock, announce, hand) {
   const sprites = [...document.querySelectorAll('.coats img')];
   const particles = [],
     strokes = [],
     trail = new Float32Array(56);
+  const action = createPlay(actor, clock, hand, sprites, emit, announce);
+  const pan = () => clamp((2 * actor.x) / innerWidth - 1, -1, 1);
+  const pressSpot = new Float32Array(4);
+  let tipVelocity = 0,
+    tipAngle = 0,
+    prevImpulse = 0;
+  let speedTarget = 0,
+    speedNow = 0,
+    soundHat = null,
+    sniffed = false;
   let count = 0,
     reaction = -1,
     start = -5,
@@ -69,6 +84,12 @@ export function createLife(actor, clock, announce) {
   }
 
   function reset() {
+    action.reset();
+    pressSpot.fill(0);
+    tipAngle = tipVelocity = prevImpulse = 0;
+    speedTarget = speedNow = 0;
+    soundHat = null;
+    stopRub();
     particles.length = strokes.length = 0;
     last = dye = null;
     reaction = -1;
@@ -77,10 +98,18 @@ export function createLife(actor, clock, announce) {
     stroke[0] = stroke[1] = stroke[2] = stroke[3] = 0;
     wasWink = false;
   }
-  function poke() {
-    const n = count++ % 4;
+  function poke(p, physical, at) {
+    const n = count % 4;
+    if (!resting() && action.tapped(p, n, physical, at)) {
+      reaction = -1;
+      start = -5;
+      particles.length = 0;
+      play('knock', pan());
+      return;
+    }
+    count++;
     announce(messages[n]);
-    play('boop');
+    play(p.personality === 4 ? 'hum' : p.personality === 1 ? 'trill' : 'boop', pan());
     if (resting()) {
       if (n === 3) play('sneeze');
       return;
@@ -88,12 +117,20 @@ export function createLife(actor, clock, announce) {
     reaction = n;
     start = clock();
     sneeze = false;
-    actor.poke(n === 3 ? -1.3 : 2.85);
-    if (n === 0) emit('spark', 9);
+    sniffed = false;
+
+    if (n === 0) emit('spark', 9, 0.085);
     if (n === 1) emit('heart', 4);
   }
   function brush(e, p) {
-    if (resting() || !p || actor.held || (e.buttons && e.pointerType !== 'touch')) return;
+    if (
+      resting() ||
+      action.active ||
+      !p ||
+      (actor.held && e.pointerType !== 'touch') ||
+      (e.buttons && e.pointerType !== 'touch')
+    )
+      return;
     const x = e.clientX,
       y = e.clientY,
       now = e.timeStamp;
@@ -101,6 +138,7 @@ export function createLife(actor, clock, announce) {
       dy = y - p.y;
     if (Math.hypot(dx / p.rx, dy / p.ry) > 1.1) {
       last = null;
+      brushing = 0;
       return;
     }
     if (last) {
@@ -113,9 +151,16 @@ export function createLife(actor, clock, announce) {
         if (speed > 0.025) {
           const scale = Math.min(1.65, 1 / speed);
           petted = clock();
+          action.memory.pet(dt, speed);
+          const eagerness = personalities[p.personality].pet * (1 + action.memory.affection * 0.49);
+          speedTarget = clamp(speed * 0.83);
           brushing += dt;
           // Build petting warmth gradually over ~280ms of brushing so grazing the edge never jolts.
-          petEnergy = clamp(petEnergy + Math.min(dt, 40) * 0.0032 * clamp(speed * 1.4, 0.35, 1), 0, 1);
+          petEnergy = clamp(
+            petEnergy + Math.min(dt, 40) * 0.0032 * eagerness * clamp(speed * 1.4, 0.35, 1),
+            0,
+            1,
+          );
           const tvx = vx * scale,
             tvy = vy * scale;
           stroke[0] = dx;
@@ -136,9 +181,10 @@ export function createLife(actor, clock, announce) {
           bucket = step;
           strokes.push(sample);
           if (strokes.length > 14) strokes.shift();
-          if (brushing >= 1500 && p.macro < 0.25) {
+          if (brushing >= Math.max(460, 1240 / eagerness) && p.glass < 0.5) {
             brushing = 0;
-            emit('heart', 6);
+            if (p.macro < 0.25) emit('heart', 6);
+            action.contact.trail('fluff', p.color, x, y);
             announce('Happy purrs!');
           }
         }
@@ -157,20 +203,21 @@ export function createLife(actor, clock, announce) {
     }
     if (before.extra !== next.extra) {
       hat = next.extra ? t : -5;
-      if (next.extra) play('sparkle');
+      soundHat = ['', 'bow', 'crown', 'sprout', 'shades'][next.extra];
     }
     if (before.color !== next.color && point) {
       const x = point.x - actor.x,
         y = point.y - actor.y,
         d = Math.max(1, Math.hypot(x, y));
       dye = { x: x / d, y: y / d, color: before.color, t };
-      play('boop');
+      action.contact.trail('dye', next.color, point.x, point.y);
+      play('boop', pan());
     }
     if (before.cut !== next.cut) {
       if (t - change > 0.145) previousCut = before.cut;
       change = t;
       emit('dust', 15, 0.14);
-      play('boop');
+      play('boop', pan());
     }
   }
   function animate(p, t, a) {
@@ -178,6 +225,7 @@ export function createLife(actor, clock, announce) {
       elapsed = t - hat,
       r = p.size;
     if (p.quiet) return;
+    if (action.active && action.active !== 'dust') reaction = -1;
     const firstStep = prevTime === 0;
     const seconds = firstStep ? 0 : clamp(t - prevTime, 0, 0.05);
     prevTime = t;
@@ -215,7 +263,8 @@ export function createLife(actor, clock, announce) {
     if (openAge >= 0 && openAge < 0.085) p.lids = Math.max(p.lids || 0, 1 - openAge / 0.085);
     if (seconds > 0 && t - petted > 0.085) petEnergy *= Math.exp(-3.4 * seconds);
     const warmth = petEnergy * petEnergy * (3 - 2 * petEnergy);
-    const leanBlend = seconds > 0 ? 1 - Math.exp(-(warmth > petLean ? 7.5 : 5.5) * seconds) : 1;
+    const leanBlend =
+      seconds > 0 ? 1 - Math.exp(-(warmth > petLean ? 7.5 + 3 * action.memory.affection : 5.5) * seconds) : 0;
     const velBlend = seconds > 0 ? 1 - Math.exp(-6.5 * seconds) : 1;
     petLean += (warmth - petLean) * leanBlend;
     petDx += (clamp(stroke[0], -r * 0.65, r * 0.65) - petDx) * velBlend;
@@ -226,6 +275,12 @@ export function createLife(actor, clock, announce) {
       stroke[2] *= 0.85;
       stroke[3] *= 0.85;
     }
+    speedNow += ((t - petted < 0.095 ? speedTarget : 0) - speedNow) * velBlend;
+    rub(
+      speedNow,
+      clamp(petLean * (1 + 0.27 * action.memory.affection + (p.personality === 4 ? 0.34 : 0))),
+      clamp((2 * hand.x) / p.w - 1, -1, 1),
+    );
     p.sweep = petVx * petLean;
     while (strokes.length && t - strokes[0].t > 1.55) strokes.shift();
     if (strokes.length) {
@@ -236,7 +291,7 @@ export function createLife(actor, clock, announce) {
         const s = strokes[i];
         const age = Math.max(0, t - s.t);
         const intro = clamp(age / 0.065, 0, 1);
-        let fade = Math.exp(-3.27 * age) * intro * (0.35 + 0.65 * petLean);
+        let fade = Math.exp(-1.54 * age) * intro * (0.59 + 0.41 * petLean) * (1 - ramp(age, 0.99, 1.51));
         if (full && i === 0) fade *= clamp(1 - (t - newest) / 0.043, 0, 1);
         const o = i * 4;
         trail[o] = s.x;
@@ -304,6 +359,10 @@ export function createLife(actor, clock, announce) {
         p.y += bow * r * 0.76;
       }
       if (v > 0) {
+        if (soundHat) {
+          play(soundHat, pan());
+          soundHat = null;
+        }
         const impact = 0.105 * Math.sin(v * 24) * Math.exp(-v * 7);
         p.ry *= 1 - impact;
         p.rx *= 1 + impact * 0.45;
@@ -312,24 +371,12 @@ export function createLife(actor, clock, announce) {
     }
     if (wow && t - expression < 0.67) p.y -= p.ry * 0.106 * bump((t - expression) / 0.64);
     p.wake = p.q * 5 + t * 0.28;
-    if (p.q < 0.26 || Math.abs(p.q - 2) < 0.19) {
+    if (p.q < 0.26 || Math.abs(p.q - 2) < 0.19 || (p.crew > 0.88 && reaction === 3)) {
       switch (reaction) {
         case 0:
           if (dt < 1.12) {
-            p.wave = Math.abs(Math.sin(dt * 8.45));
+            p.wave = 1.24 * Math.abs(Math.sin(Math.max(0, dt - 0.08) * 9)) * bump(dt / 1.12);
             p.angle -= 0.13 * bump(dt / 1.12);
-            p.y -= p.ry * 0.094 * bump(dt / 0.46);
-          }
-          break;
-        case 1:
-          if (dt < 1.26) {
-            const k = bump(dt / 1.26);
-            p.blink = k > 0.42;
-            p.mood = 0;
-            p.angle += Math.sin(dt * 29) * 0.14 * k;
-            p.hop = Math.sin(dt * 23) * 2.2;
-            p.ry *= 1 - k * 0.11 * Math.abs(Math.sin(dt * 18));
-            p.rx *= 1 + 0.085 * k;
           }
           break;
         case 2:
@@ -343,6 +390,10 @@ export function createLife(actor, clock, announce) {
           break;
         case 3:
           if (dt < 0.84) {
+            if (dt >= 0.44 && !sniffed) {
+              play('sniff', pan());
+              sniffed = true;
+            }
             const k = dt / 0.84;
             p.ly = -k;
             p.rx *= 1 - 0.16 * k;
@@ -354,7 +405,8 @@ export function createLife(actor, clock, announce) {
               actor.poke(6);
               sneeze = true;
               emit('dust', 46);
-              play('sneeze');
+              play('sneeze', pan());
+              action.contact.blow(p);
             }
             p.sneeze = bump((dt - 0.84) / 1.04);
             p.blink = dt < 1.36;
@@ -364,6 +416,7 @@ export function createLife(actor, clock, announce) {
           break;
       }
     }
+    action.motion(p, t, seconds, petLean, dt, reaction);
     // Crest rotation has inertia of its own. A second, faster signal runs through the tips.
     if (firstStep) {
       prevAngle = p.angle;
@@ -381,8 +434,44 @@ export function createLife(actor, clock, announce) {
     } else {
       p.lag = prop * 0.25;
     }
-    p.propAngle = clamp(prop, -0.19, 0.19);
+    // Tips settle after the center. The filter follows impulses, not the scroll position.
+    const impulse = p.ripple + a.press * 1.25;
+    tipVelocity += clamp(impulse - prevImpulse, -0.51, 0.51) * 3.1;
+    prevImpulse = impulse;
+    for (let sub = 0; sub < 3; sub++) {
+      tipVelocity += ((-390 * tipAngle - 29 * tipVelocity) * seconds) / 3;
+      tipAngle += (tipVelocity * seconds) / 3;
+    }
+    p.lag += clamp(tipAngle, -0.062, 0.062);
+    p.propAngle = clamp(prop * (p.extra === 1 ? 1.72 : 1), -0.26, 0.26);
+    if (p.extra === 1 && elapsed > 0.325)
+      p.propAngle += 0.16 * Math.sin((elapsed - 0.325) * 25) * Math.exp(-6 * (elapsed - 0.325));
     p.propY = 3 * p.rebound - 6 * p.land + p.dy * 0.018;
+  }
+  function contactSpot(p) {
+    if (p.quiet) return;
+    const grip = actor.held ? 0.15 + 0.79 * (p.squeeze || 0) : 0;
+    const brushing = clock() - petted < 0.13 ? 0.37 * petLean : 0;
+    const strength = Math.max(grip, brushing);
+    if (strength > 0) {
+      const x = hand.x - p.x - 0.48 * p.dx,
+        y = hand.y - p.y - 0.48 * p.dy;
+      const c = Math.cos(p.angle),
+        s = Math.sin(p.angle);
+      const a = (x * c + y * s) / p.rx,
+        b = (y * c - x * s) / (p.ry * 0.966);
+      if (pressSpot[2] < 0.005) {
+        pressSpot[0] = a;
+        pressSpot[1] = b;
+      } else {
+        pressSpot[0] += 0.48 * (a - pressSpot[0]);
+        pressSpot[1] += 0.48 * (b - pressSpot[1]);
+      }
+    }
+    pressSpot[2] += (strength - pressSpot[2]) * (strength > 0 ? 0.29 : 0.14);
+    if (pressSpot[2] < 0.002) pressSpot[2] = 0;
+    pressSpot[3] = 0.228 - 0.112 * p.macro + 0.068 * (p.squeeze || 0);
+    p.pressSpot = pressSpot;
   }
   function ink(c, p) {
     if (resting()) return;
@@ -427,32 +516,12 @@ export function createLife(actor, clock, announce) {
       }
       c.restore();
     }
-    // Two soft compression rings catch the instant the paws touch the glass, then fade out cleanly.
-    if (p.glass > 0.49 && p.glass < 0.995) {
-      const k = span(p.glass, 0.49, 1);
-      const ringAlpha = 0.42 * bump(k);
-      if (ringAlpha > 0.005) {
-        for (const s of [-1, 1]) {
-          c.save();
-          c.translate(p.x, p.y);
-          c.rotate(p.angle);
-          c.translate(s * 0.84 * p.rx, 0.38 * p.ry);
-          c.strokeStyle = '#fffafa';
-          c.lineWidth = Math.max(1, p.rx * 0.011);
-          c.lineCap = 'round';
-          c.globalAlpha = ringAlpha;
-          c.beginPath();
-          c.arc(0, 0, p.ry * (0.14 + 0.18 * k), 0, tau);
-          c.stroke();
-          c.restore();
-        }
-      }
-    }
     if (p.dizzy !== undefined) {
       for (let i = 0; i < 5; i++) {
         const k = p.dizzy * 6 + (i * tau) / 5;
         c.save();
-        c.translate(p.x + Math.sin(k) * p.rx * 0.98, p.y + p.ry * (-1.02 + 0.3 * Math.cos(k)));
+        c.globalAlpha = p.stars ?? 1;
+        c.translate(p.x + Math.sin(k) * p.rx * 0.94, p.y + p.ry * (-0.735 + 0.172 * Math.cos(k)));
         c.rotate(k);
         c.scale(0.132 * p.rx, 0.132 * p.rx);
         c.fillStyle = i % 2 ? '#ffca18' : '#7333e2';
@@ -495,13 +564,17 @@ export function createLife(actor, clock, announce) {
       if (dust && sprites[u.hue]?.naturalWidth) c.drawImage(sprites[u.hue], -1, -1, 2, 2);
       else {
         c.fillStyle = u.type === 'heart' ? '#ff3472' : colors[u.hue];
-        c.fill(u.type === 'heart' ? heart : u.type === 'star' ? star : glint);
+        c.fill(u.type === 'heart' ? heart : u.type === 'star' ? star : u.type === 'note' ? note : glint);
       }
       c.restore();
     }
+    action.contact.paint(c, p);
+    action.paint(c, p);
   }
 
   return {
+    action,
+    contactSpot,
     reset,
     animate,
     ink,
@@ -510,6 +583,7 @@ export function createLife(actor, clock, announce) {
     poke,
     emit,
     fling() {
+      action.fling();
       emit('dust', 18);
       play('boop');
     },

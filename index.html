@@ -13,6 +13,7 @@
 <link data-groom rel="preload" href="media/groom.webp" as="image">
 <link data-style-map rel="preload" as="image" href="media/shaggy.webp">
 <link data-style-map rel="preload" as="image" href="media/spiky.webp">
+<link data-style-map rel="preload" as="image" href="media/paw.webp">
 <link rel="stylesheet" href="style.css">
 <script>
 document.documentElement.classList.add('js');
@@ -41,9 +42,9 @@ document.documentElement.classList.add('js');
     <div class="frame">
       <h1><span class="sr-only">Fuzzies</span><img src="media/title.svg" alt="" width="1310" height="340"></h1>
       <img class="fallback" src="media/fuzzy.webp" alt="Tangerine Fuzzy" width="720" height="720">
-      <div class="props" aria-hidden="true">
-        <div class="star"><img src="media/star.webp" alt=""><svg viewBox="0 0 80 61"><path d="M6 27Q17 26 32 33M24 6Q35 15 41 24M8 50Q16 45 28 44"/></svg></div>
-        <img class="heart" src="media/heart.webp" alt="">
+      <div class="props">
+        <button type="button" class="star" aria-label="Spin the star" disabled><img src="media/star.webp" alt=""><svg viewBox="0 0 80 61"><path d="M6 27Q17 26 32 33M24 6Q35 15 41 24M8 50Q16 45 28 44"/></svg></button>
+        <button type="button" class="heart" aria-label="Squeeze the heart" disabled><img src="media/heart.webp" alt=""></button>
         <svg class="twinkle one"><use href="#twinkle"/></svg><svg class="twinkle two"><use href="#twinkle"/></svg><svg class="twinkle three"><use href="#twinkle"/></svg>
       </div>
       <button class="poke" aria-label="Poke me!" hidden>
@@ -116,7 +117,7 @@ document.documentElement.classList.add('js');
 <div id="scrim" hidden></div>
 <div id="status" class="sr-only" aria-live="polite" role="status"></div>
 <div class="toast" id="toast" hidden><span></span><button type="button">Undo</button></div>
-<dialog aria-labelledby="download-title" hidden>
+<dialog aria-labelledby="download-title" data-lenis-prevent hidden>
   <button aria-label="Close" class="round close"><svg class="i" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></svg></button>
   <h2 id="download-title"><span>Take</span> <span>me.</span></h2>
   <div id="preview"></div>

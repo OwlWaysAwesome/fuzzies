@@ -33,3 +33,48 @@ Use the repo's native scroll and spring approach with one film clock. The scroll
 ## Review
 
 Inspect the wordmark, macro crop, edit reach, high-five, close-up and reverse travel at desktop and phone sizes. Test keyboard, touch, URL replay, exports, mobile index dismissal, rapid changes and empty GPU paths. See the [release review](review.md) for evidence.
+
+## Hand and plush
+
+Keep Fredoka display type, Nunito passages, DM Sans controls and the current lavender, peach, butter and cream light. The visitor should feel a transfer in both directions. A slow hand leaves a track in the coat, a happy Fuzzy leaves colored wool on the hand. Keep primary actions stable while the character stretches toward the point of contact.
+
+    Star     hand <> coat     Heart
+                gaze
+    held > compressed > pop > settle
+    lateral strokes > laugh > reach > release
+
+Use one renderer and clock. Draw wool, mist and short contact marks in the face pass. Reuse five fur patches per actor, a 6 ms input floor, 80 ms of loading before a jump and a slower finish for loose wool. Limit the mobile particle budget and preserve vertical scrolling. Keyboard activation follows the same prop, studio and save paths. The operating system can select static poses. Sound is opt-in, with a single stereo mix and continuous contact layers. Check real pointer timing separately from the controlled film clock.
+
+## Recognition and response
+
+The Fuzzy remembers the feel of a hand during a visit. Petting earns quicker trust, a flurry of pokes earns a brief sideways glance, and a gentle stroke always wins it back. Store only the last visit time. Preserve the native pointer, display lettering, quiet Nunito passages and all control positions.
+
+    pointer motion > intention > eyes > mass > fur tips
+    crew at rest > one quiet exchange > rest
+    prepared PNG > download now + preview poses > exact still
+
+Use the existing clock, single instanced WebGL coat pass and face layer. Give interaction priority over idle gestures. Keep the 6 ms input floor, an 80 ms anticipation, a 150 ms tip settle and a 900 ms camera performance. Check both the working view and the saved PNG. Test recognition, interruptions, narrow-screen reach, actual brush frame intervals and silent reduced motion.
+
+## Final pose at the glass
+
+Preserve the selected expression, the five outfits, the cream stage, Fredoka and Nunito. Let the character reach a visitor with a pair of slightly uneven, soft paws. The paw on the right reaches first. Its three toe pads flatten on contact, then the other paw joins it. The head can breathe between them without sliding the prints around.
+
+    fluffy crest
+       eyes
+    paw  mouth  paw
+       chin
+    Download PNG
+
+Use the original fur baker for a dedicated mitten shape. Carry shell pink #ffb4b4, rose #f4768a, wine #972948 and warm ivory #fff7ed into the pads and reflected light. Match the upper-left coat light. Keep the native pointer, existing layout, saved portrait and one WebGL draw per solo frame. Check both the close crop and the full stage across moods, pointer reach and reduced motion.
+
+## Playing back
+
+A person trying out a mascot should get an answer to a small gesture, then have room to respond. Keep the native cursor, five stopping zones, lettering and controls as they are. Existing actions take priority. One current game owns the eyes and paws. A scroll, control press, cancellation or reduced motion immediately retires it.
+
+    star > incoming arc > paw swipe > return or soft landing
+    hover near eyes > hide > shy glance > reveal
+    tap intervals > listening tilt > echo > expectant hop
+    brisk empty-space sweep > short-lived trail > reach
+    stationary paw press > rosy glass and a quiet hum
+
+Reuse the frame clock, instanced fur, face canvas and sound bus. Pool the 16-point ribbon and small bursts. Check actual pointer and touch input separately from repeatable timing tests. Recheck scroll geometry, modal lock and frame intervals in Chrome.

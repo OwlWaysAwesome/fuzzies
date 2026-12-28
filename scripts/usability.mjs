@@ -82,9 +82,11 @@ async function session(width, height, reduce) {
     });
     if (issues.length) errors.push([width, id, issues]);
   };
-  const go = async (id) => {
-    await p.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: 'instant' }), id);
+  const nextZone = async (id) => {
+    // Use the same stopping zones as a visitor, including the final part of each glide.
+    await p.keyboard.press('PageDown');
     await at(id);
+    await p.waitForFunction(() => !document.documentElement.classList.contains('lenis-scrolling'));
   };
   try {
     await at('playground');
@@ -104,7 +106,7 @@ async function session(width, height, reduce) {
     for (const title of ['Lime', 'Shaggy', 'Wink', 'Crown', 'Wow', 'Shades', 'Spiky', 'Lagoon'])
       await click('[title="' + title + '"]');
     await at('maker');
-    await go('crew');
+    await nextZone('crew');
     if (!reduce) await click('#flock button:nth-child(1)');
     await click('#flock button:nth-child(3)');
     await p.waitForFunction(() => document.querySelector('#toast span').textContent.includes('Disco'));
@@ -112,7 +114,7 @@ async function session(width, height, reduce) {
     await at('crew');
     await click('#toast button');
     assert.equal(await p.locator('#colors [aria-pressed=true]').getAttribute('title'), 'Lagoon');
-    await go('home');
+    await nextZone('home');
     await click('#save');
     if (width === 1440 && !reduce) await scan(p, 'Download');
     await click('[data-format=avatar]');
@@ -146,7 +148,7 @@ async function session(width, height, reduce) {
     await click('.back');
     await p.waitForFunction(() => scrollY === 0);
     await at('playground');
-    await go('feel');
+    await nextZone('feel');
     await p.goto(link);
     await p.waitForFunction(() => window.__alive);
     await at('maker');
